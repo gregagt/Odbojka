@@ -4,6 +4,7 @@ import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, onSnapshot
 } from 'firebase/firestore'
+import { zacniMandarine, ustaviMandarine, htmlMandarine, mandarineKlik, mandarineSubmit, jeMandarineAdmin } from './mandarine.js'
 
 const app = document.querySelector('#app')
 const PRAVILA_URL = 'https://sport-rodica.splet.arnes.si/igre-z-zogo/odbojka/'
@@ -165,6 +166,7 @@ async function zacniAplikacijo(user, igralec) {
 
   await naloziIgralce()
   render()
+  zacniMandarine({ s, db, render, varno, avatar })
 
   ustaviPoslusanje = onSnapshot(collection(db, 'termini', s.id, 'prisotnost'), (snap) => {
     const p = {}
@@ -256,15 +258,18 @@ function render() {
         <button class="gumb-tekst" data-akcija="odjava">Odjava</button>
       </div>
     </header>
-    ${jeAdmin ? `
-      <nav class="zavihki">
-        <button class="${s.pogled === 'termin' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="termin">Termin</button>
+    <nav class="zavihki">
+      <button class="${s.pogled === 'termin' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="termin">Termin</button>
+      <button class="${s.pogled === 'mandarine' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="mandarine">🍊 Mandarine</button>
+      ${jeAdmin ? `
         <button class="${s.pogled === 'igralci' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="igralci">Igralci</button>
-        <button class="${s.pogled === 'obvestila' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="obvestila">Obvestila</button>
-      </nav>` : ''}
+        <button class="${s.pogled === 'obvestila' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="obvestila">Obvestila</button>` : ''}
+    </nav>
     <main>
-      ${!jeAdmin || s.pogled === 'termin' ? htmlTermin()
-        : s.pogled === 'igralci' ? htmlIgralci() : htmlObvestila()}
+      ${s.pogled === 'mandarine' ? htmlMandarine()
+        : s.pogled === 'igralci' && jeAdmin ? htmlIgralci()
+        : s.pogled === 'obvestila' && jeAdmin ? htmlObvestila()
+        : htmlTermin()}
     </main>
   `
 
@@ -486,6 +491,7 @@ function htmlIgralci() {
             <input id="uredi-ime" name="ime" value="${varno(i.ime)}" placeholder="Ime in priimek" autocomplete="off">
             <input id="uredi-email" name="email" type="email" value="${varno(i.email)}" placeholder="Gmail naslov" autocomplete="off">
             <input id="uredi-telefon" name="telefon" type="tel" inputmode="tel" value="${varno(s.telefoni[i.email] || '')}" placeholder="Telefon, npr. 041 123 456" autocomplete="off">
+            ${i.vloga === 'admin' ? '' : `<label class="stikalo"><input type="checkbox" name="mandarine" ${i.mandarine ? 'checked' : ''}> 🍊 Ureja naročila mandarin</label>`}
             <div class="uredi-gumbi">
               <button class="gumb-majhen" type="submit">Shrani</button>
               <button class="gumb-majhen sekundarni" type="button" data-akcija="prekliciUrejanje">Prekliči</button>
@@ -496,7 +502,7 @@ function htmlIgralci() {
         <li class="igralec ${i.aktiven ? '' : 'neaktiven'}">
           ${avatar(i.ime)}
           <div class="igralec-info">
-            <div class="igralec-ime">${varno(i.ime)}${i.vloga === 'admin' ? '<span class="oznaka oznaka-admin">admin</span>' : ''}</div>
+            <div class="igralec-ime">${varno(i.ime)}${i.vloga === 'admin' ? '<span class="oznaka oznaka-admin">admin</span>' : ''}${i.mandarine ? '<span class="oznaka oznaka-mand">🍊</span>' : ''}</div>
             <div class="igralec-status">${varno(i.email)}</div>
             <div class="igralec-status">${s.telefoni[i.email] ? '📱 ' + varno(s.telefoni[i.email]) : '<span class="brez-tel">ni telefona</span>'}</div>
           </div>
@@ -519,6 +525,7 @@ app.addEventListener('click', async (e) => {
   const zdaj = { vpisal: s.jaz.ime, cas: new Date() }
 
   try {
+    if (akcija.startsWith('m') && await mandarineKlik(akcija, el)) return
     if (akcija === 'odjava') {
       signOut(auth)
     } else if (akcija === 'pogled') {
@@ -603,6 +610,7 @@ app.addEventListener('submit', async (e) => {
   const f = e.target
 
   try {
+    if (await mandarineSubmit(f)) return
     if (f.classList.contains('zamenjava-obrazec')) {
       const ime = f.ime.value.trim()
       if (!ime) return
@@ -622,8 +630,9 @@ app.addEventListener('submit', async (e) => {
       }
       const igr = s.vsiIgralci.find(i => i.email === star)
       const telefon = urediTelefon(f.telefon.value)
+      const mandarine = f.mandarine ? f.mandarine.checked : !!igr.mandarine
       if (email === star) {
-        await updateDoc(doc(db, 'igralci', star), { ime })
+        await updateDoc(doc(db, 'igralci', star), { ime, mandarine })
       } else {
         if (s.vsiIgralci.some(i => i.email === email)) {
           napaka.textContent = 'Igralec s tem e-naslovom že obstaja.'
@@ -634,7 +643,7 @@ app.addEventListener('submit', async (e) => {
           return
         }
         // e-naslov je ID zapisa: ustvari novega in izbriši starega
-        await setDoc(doc(db, 'igralci', email), { ime, vloga: igr.vloga, aktiven: igr.aktiven })
+        await setDoc(doc(db, 'igralci', email), { ime, vloga: igr.vloga, aktiven: igr.aktiven, mandarine })
         const p = s.prisotnost[star]
         if (p) {
           await setDoc(doc(db, 'termini', s.id, 'prisotnost', email), p)
@@ -677,6 +686,7 @@ onAuthStateChanged(auth, async (user) => {
     ustaviPoslusanje()
     ustaviPoslusanje = null
   }
+  ustaviMandarine()
   s.jaz = null
   if (!user) {
     prikaziPrijavo()

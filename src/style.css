@@ -521,3 +521,76 @@ a.gumb { display: block; text-align: center; text-decoration: none; }
 .kartica-odpoved .sms-besedilo { margin-top: 12px; }
 .opomba-odpoved { color: var(--rdeca); }
 .opomba-odpoved b { color: var(--rdeca); }
+
+/* ---------- Mandarine ---------- */
+.zavihki button { padding: 10px 4px; font-size: 14px; white-space: nowrap; }
+.mand-junak {
+  background:
+    radial-gradient(420px 220px at 110% -20%, rgba(255, 140, 0, 0.25), transparent 70%),
+    linear-gradient(180deg, var(--kartica-2), var(--kartica));
+}
+.mand-naslov { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 10px; }
+.mand-podatek { color: var(--siv); margin-top: 4px; }
+.mand-podatek b { color: var(--tekst); }
+.mand-znacka { display: inline-block; margin: 14px 0 0; }
+.mand-junak .povezava { display: block; margin-top: 12px; }
+
+.izdelek {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--kartica);
+  border: 1px solid var(--rob);
+  border-radius: 16px;
+}
+.izdelek.izbran { border-color: rgba(255, 140, 0, 0.55); background: linear-gradient(90deg, rgba(255, 140, 0, 0.08), var(--kartica) 70%); }
+.izdelek-info { flex: 1; min-width: 0; }
+.izdelek-ime { font-weight: 600; }
+.izdelek-cena { font-size: 13px; color: var(--siv); margin-top: 2px; }
+.izdelek-cena b { color: #ff9f1a; }
+.izdelek-kolicina { font-weight: 800; font-size: 18px; min-width: 30px; text-align: center; }
+
+.stevec-gumbi { display: flex; align-items: center; gap: 6px; }
+.stevec-gumbi span { min-width: 22px; text-align: center; font-weight: 800; font-size: 17px; }
+.stevec-gumbi button {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--tekst);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--rob);
+}
+.stevec-gumbi button:last-child { color: #1a1200; background: #ff9f1a; border-color: #ff9f1a; }
+.stevec-gumbi button:disabled { opacity: 0.35; }
+
+.mand-skupaj { margin-top: 14px; position: sticky; bottom: 10px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); }
+.mand-skupaj-vrstica { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; font-weight: 700; }
+.mand-skupaj-vrstica b { font-size: 28px; font-weight: 800; color: #ff9f1a; }
+.mand-skupaj .polna-sirina { margin-top: 12px; }
+.mand-placano { color: var(--zelena); font-weight: 700; }
+
+.mand-tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mand-tabela td { padding: 7px 0; border-bottom: 1px solid var(--rob); }
+.mand-tabela .st { text-align: right; white-space: nowrap; padding-left: 10px; }
+.mand-tabela .vsota td { font-weight: 800; border-bottom: 0; color: #ff9f1a; }
+.mand-postavke { line-height: 1.5; }
+.mand-admin { margin-top: 18px; }
+.mand-admin .polna-sirina { margin-top: 10px; }
+
+.mand-uredi label { display: grid; gap: 6px; font-size: 13px; color: var(--siv); }
+.mand-uredi .stikalo, .stikalo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--tekst);
+}
+.stikalo input { width: 20px; height: 20px; accent-color: #ff9f1a; }
+.mand-podnaslov { font-size: 15px; margin-top: 8px; }
+.mand-izdelek-vrstica { display: grid; grid-template-columns: 1fr 80px auto; gap: 8px; }
+.mand-uredi .uredi-gumbi .gumb { flex: 1; }
+.oznaka-mand { background: rgba(255, 159, 26, 0.2); padding: 1px 5px; }
