@@ -2,6 +2,7 @@
 import {
   doc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, orderBy, limit
 } from 'firebase/firestore'
+import { izvoziExcel, izvoziPdf } from './izvoz.js'
 
 const PRIVZETI_IZDELKI = [
   ['Bio Mandarine gajbica 10 kg', 20],
@@ -231,6 +232,12 @@ function htmlPregled() {
   return `
     <h2 class="naslov-sekcije">Pregled vseh naročil · ${narocila.length}</h2>
     <section class="kartica">
+      ${narocila.length ? `
+        <div class="izvoz-gumbi">
+          <span>Izvozi:</span>
+          <button class="gumb-majhen sekundarni" data-akcija="mIzvozPdf">📄 PDF</button>
+          <button class="gumb-majhen sekundarni" data-akcija="mIzvozExcel">📊 Excel</button>
+        </div>` : ''}
       ${poIzdelkih.length ? `
         <table class="mand-tabela">
           ${poIzdelkih.map(iz => `
@@ -351,6 +358,25 @@ export async function mandarineKlik(akcija, el) {
         await deleteDoc(ref)
       }
       render()
+      return true
+    }
+    case 'mIzvozExcel':
+    case 'mIzvozPdf': {
+      if (!admin) return true
+      const opis = []
+      if (m.posiljka.prihod) opis.push('Prihod: ' + lepDatum(m.posiljka.prihod))
+      if (m.posiljka.rok) opis.push('Naročila do vključno: ' + lepDatum(m.posiljka.rok))
+      if (akcija === 'mIzvozPdf') {
+        izvoziPdf(m.posiljka, m.narocila, opis)
+      } else {
+        el.disabled = true
+        el.textContent = 'Pripravljam ...'
+        try {
+          await izvoziExcel(m.posiljka, m.narocila, opis)
+        } finally {
+          render()
+        }
+      }
       return true
     }
     case 'mPlacano': {

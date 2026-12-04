@@ -611,3 +611,15 @@ a.gumb { display: block; text-align: center; text-decoration: none; }
 
 .mand-datumi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mand-datumi input[type="date"] { color-scheme: dark; min-height: 46px; }
+
+.izvoz-gumbi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rob);
+  font-size: 14px;
+  color: var(--siv);
+}
+.izvoz-gumbi span { margin-right: auto; }
