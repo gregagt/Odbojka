@@ -175,19 +175,20 @@ export function htmlMandarine() {
 
     <h2 class="naslov-sekcije">${zaprto ? 'Moje naročilo' : 'Kaj naročiš?'}</h2>
     <ul class="seznam">
-      ${p.izdelki.map(iz => {
+      ${[...p.izdelki].sort((a, b) => (a.naVoljo === false) - (b.naVoljo === false)).map(iz => {
         const k = m.kolicine[iz.id] || 0
+        const ni = iz.naVoljo === false
         return `
-          <li class="izdelek ${k ? 'izbran' : ''}">
+          <li class="izdelek ${k ? 'izbran' : ''} ${ni ? 'ni-na-zalogi' : ''}">
             <div class="izdelek-info">
               <div class="izdelek-ime">${varno(iz.ime)}</div>
-              <div class="izdelek-cena">${evri(iz.cena)}${k ? ` · <b>${k} × = ${evri(k * iz.cena)}</b>` : ''}</div>
+              <div class="izdelek-cena">${ni ? '<span class="zaloga-oznaka">Ni na zalogi</span> · ' : ''}${evri(iz.cena)}${k ? ` · <b>${k} × = ${evri(k * iz.cena)}</b>` : ''}</div>
             </div>
-            ${zaprto ? `<div class="izdelek-kolicina">${k || '–'}</div>` : `
+            ${zaprto || (ni && !k) ? `<div class="izdelek-kolicina">${k || '–'}</div>` : `
             <div class="stevec-gumbi">
               <button data-akcija="mManj" data-izdelek="${iz.id}" ${k ? '' : 'disabled'}>−</button>
               <span>${k}</span>
-              <button data-akcija="mVec" data-izdelek="${iz.id}">+</button>
+              <button data-akcija="mVec" data-izdelek="${iz.id}" ${ni ? 'disabled' : ''}>+</button>
             </div>`}
           </li>`
       }).join('')}
@@ -285,12 +286,16 @@ function htmlUrejanje() {
 
       <h3 class="mand-podnaslov">Izdelki in cene (€)</h3>
       ${izdelki.map(iz => `
-        <div class="mand-izdelek-vrstica" data-id="${iz.id}">
-          <input id="m-ime-${iz.id}" name="ime-${iz.id}" value="${varno(iz.ime)}" placeholder="Izdelek" autocomplete="off">
-          <input id="m-cena-${iz.id}" name="cena-${iz.id}" value="${String(iz.cena).replace('.', ',')}" inputmode="decimal" placeholder="Cena" autocomplete="off">
-          <button type="button" class="gumb-majhen sekundarni" data-akcija="mOdstraniIzdelek" data-izdelek="${iz.id}">✕</button>
+        <div class="mand-izdelek-vrstica ${iz.naVoljo === false ? 'ni-na-zalogi' : ''}" data-id="${iz.id}">
+          <input class="mand-ime" id="m-ime-${iz.id}" name="ime-${iz.id}" value="${varno(iz.ime)}" placeholder="Ime izdelka" autocomplete="off">
+          <div class="mand-izdelek-spodaj">
+            <label class="mand-cena">€<input id="m-cena-${iz.id}" name="cena-${iz.id}" value="${iz.cena ? String(iz.cena).replace('.', ',') : ''}" inputmode="decimal" placeholder="Cena" autocomplete="off"></label>
+            <label class="stikalo zaloga"><input type="checkbox" name="zaloga-${iz.id}" ${iz.naVoljo === false ? '' : 'checked'}> Na zalogi</label>
+            <button type="button" class="gumb-majhen sekundarni" data-akcija="mOdstraniIzdelek" data-izdelek="${iz.id}" title="Odstrani izdelek">✕</button>
+          </div>
         </div>`).join('')}
-      <button type="button" class="povezava povezava-poudarek" data-akcija="mDodajIzdelek">+ Dodaj izdelek</button>
+      <button type="button" class="gumb gumb-sekundarni" data-akcija="mDodajIzdelek">+ Dodaj nov izdelek</button>
+      <p class="opomba">Izdelek, ki ga začasno ni, raje označi kot »ni na zalogi« (odstrani kljukico), kot da ga izbrišeš. Tako ostane v obstoječih naročilih in ga pozneje samo spet vklopiš.</p>
 
       <div class="uredi-gumbi">
         <button class="gumb gumb-glavni" type="submit">Shrani</button>
@@ -305,7 +310,8 @@ function preberiIzdelke(form) {
   return [...form.querySelectorAll('.mand-izdelek-vrstica')].map(v => ({
     id: v.dataset.id,
     ime: v.querySelector(`[name="ime-${v.dataset.id}"]`).value.trim(),
-    cena: cenaIz(v.querySelector(`[name="cena-${v.dataset.id}"]`).value)
+    cena: cenaIz(v.querySelector(`[name="cena-${v.dataset.id}"]`).value),
+    naVoljo: v.querySelector(`[name="zaloga-${v.dataset.id}"]`).checked
   }))
 }
 
@@ -365,11 +371,13 @@ export async function mandarineKlik(akcija, el) {
       return true
     case 'mDodajIzdelek': {
       const f = document.getElementById('mUrediObrazec')
-      m.osnutekIzdelkov = [...preberiIzdelke(f), { id: novId(), ime: '', cena: 0 }]
+      m.osnutekIzdelkov = [...preberiIzdelke(f), { id: novId(), ime: '', cena: 0, naVoljo: true }]
       render()
       return true
     }
     case 'mOdstraniIzdelek': {
+      const narocen = Object.values(m.narocila).some(n => n.kolicine?.[izdelek])
+      if (narocen && !confirm('Ta izdelek je že v nekaterih naročilih. Če ga izbrišeš, ga izgubijo. Raje ga označi kot »ni na zalogi«. Vseeno izbrišem?')) return true
       const f = document.getElementById('mUrediObrazec')
       m.osnutekIzdelkov = preberiIzdelke(f).filter(iz => iz.id !== izdelek)
       render()

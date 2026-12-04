@@ -591,7 +591,21 @@ a.gumb { display: block; text-align: center; text-decoration: none; }
 }
 .stikalo input { width: 20px; height: 20px; accent-color: #ff9f1a; }
 .mand-podnaslov { font-size: 15px; margin-top: 8px; }
-.mand-izdelek-vrstica { display: grid; grid-template-columns: 1fr 80px auto; gap: 8px; }
+.mand-izdelek-vrstica {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--rob);
+  background: rgba(0, 0, 0, 0.15);
+}
+.mand-izdelek-vrstica.ni-na-zalogi { opacity: 0.6; border-style: dashed; }
+.mand-izdelek-spodaj { display: flex; align-items: center; gap: 10px; }
+.mand-cena { display: flex !important; align-items: center; gap: 6px; width: 110px; flex-shrink: 0; }
+.mand-cena input { padding: 9px 10px; }
+.zaloga { flex: 1; font-size: 14px !important; }
+.izdelek.ni-na-zalogi { opacity: 0.5; }
+.zaloga-oznaka { color: var(--rdeca); font-weight: 700; }
 .mand-uredi .uredi-gumbi .gumb { flex: 1; }
 .oznaka-mand { background: rgba(255, 159, 26, 0.2); padding: 1px 5px; }
 
