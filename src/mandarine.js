@@ -41,6 +41,26 @@ function cenaIz(niz) {
   return isNaN(n) ? 0 : Math.round(n * 100) / 100
 }
 
+// datumi so shranjeni kot 'YYYY-MM-DD'
+const jeDatum = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '')
+
+function lepDatum(v) {
+  if (!jeDatum(v)) return v || ''
+  const [l, mes, d] = v.split('-').map(Number)
+  const t = new Date(l, mes - 1, d).toLocaleDateString('sl-SI', { weekday: 'long', day: 'numeric', month: 'long' })
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+function danes() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// naročila so zaprta, če jih admin zapre ali če je rok že mimo
+function jeZaprto(p) {
+  return !p.odprto || (jeDatum(p.rok) && danes() > p.rok)
+}
+
 function znesek(kolicine) {
   if (!m.posiljka) return 0
   return m.posiljka.izdelki.reduce((vsota, iz) => vsota + (kolicine?.[iz.id] || 0) * iz.cena, 0)
@@ -138,16 +158,17 @@ export function htmlMandarine() {
   const p = m.posiljka
   const moje = m.narocila[s.jaz.email]
   const skupaj = znesek(m.kolicine)
-  const zaprto = !p.odprto
+  const zaprto = jeZaprto(p)
+  const rokMimo = p.odprto && jeDatum(p.rok) && danes() > p.rok
 
   return `
     <section class="kartica mand-junak">
       <div class="junak-oznaka">🍊 Naročilo mandarin</div>
       <div class="mand-naslov">${varno(p.naslov)}</div>
-      ${p.prihod ? `<div class="mand-podatek">🚚 Prihod: <b>${varno(p.prihod)}</b></div>` : ''}
-      ${p.rok ? `<div class="mand-podatek">📅 Naročila do: <b>${varno(p.rok)}</b></div>` : ''}
+      ${p.prihod ? `<div class="mand-podatek">🚚 Prihod: <b>${varno(lepDatum(p.prihod))}</b></div>` : ''}
+      ${p.rok ? `<div class="mand-podatek">📅 Naročila do vključno: <b>${varno(lepDatum(p.rok))}</b></div>` : ''}
       <div class="znacka ${zaprto ? 'znacka-manjka' : 'znacka-polno'} mand-znacka">
-        ${zaprto ? 'Naročila so zaprta' : 'Naročila so odprta'}
+        ${zaprto ? (rokMimo ? 'Rok za naročila je potekel' : 'Naročila so zaprta') : 'Naročila so odprta'}
       </div>
       ${admin ? '<button class="povezava" data-akcija="mUredi">Uredi pošiljko in cene</button>' : ''}
     </section>
@@ -255,8 +276,11 @@ function htmlUrejanje() {
     <form class="kartica obrazec mand-uredi" id="mUrediObrazec">
       <h2>Uredi pošiljko</h2>
       <label>Naslov<input id="m-naslov" name="naslov" value="${varno(p.naslov)}" autocomplete="off"></label>
-      <label>Prihod (npr. cca 25. novembra)<input id="m-prihod" name="prihod" value="${varno(p.prihod || '')}" autocomplete="off"></label>
-      <label>Naročila do (npr. ponedeljek 16. novembra)<input id="m-rok" name="rok" value="${varno(p.rok || '')}" autocomplete="off"></label>
+      <div class="mand-datumi">
+        <label>🚚 Prihod<input id="m-prihod" name="prihod" type="date" value="${jeDatum(p.prihod) ? p.prihod : ''}"></label>
+        <label>📅 Naročila do vključno<input id="m-rok" name="rok" type="date" value="${jeDatum(p.rok) ? p.rok : ''}"></label>
+      </div>
+      <p class="opomba">Po roku se naročila samodejno zaprejo. Datum lahko pustiš prazen.</p>
       <label class="stikalo"><input type="checkbox" name="odprto" ${p.odprto ? 'checked' : ''}> Naročila so odprta</label>
 
       <h3 class="mand-podnaslov">Izdelki in cene (€)</h3>
@@ -356,15 +380,15 @@ export async function mandarineKlik(akcija, el) {
       if (m.posiljka && !confirm('Začnem novo pošiljko? Trenutna naročila ostanejo shranjena, nova pošiljka pa se začne brez naročil.')) return true
       const izdelki = m.posiljka?.izdelki || PRIVZETI_IZDELKI.map(([ime, cena]) => ({ id: novId(), ime, cena }))
       await setDoc(doc(collection(db, 'posiljke')), {
-        naslov: m.posiljka ? 'Nova pošiljka mandarin z Neretve' : 'Tretja pošiljka mandarin z Neretve',
-        prihod: m.posiljka ? '' : 'cca 25. novembra',
-        rok: m.posiljka ? '' : 'vključno ponedeljka 16. novembra',
+        naslov: m.posiljka ? 'Nova pošiljka mandarin z Neretve' : 'Pošiljka mandarin z Neretve',
+        prihod: '',
+        rok: '',
         odprto: true,
         izdelki,
         ustvarjeno: new Date(),
         ustvaril: s.jaz.ime
       })
-      m.urejam = !!m.posiljka // pri novi pošiljki takoj odpri urejanje datumov
+      m.urejam = true // takoj odpri urejanje, da vneseš datuma
       return true
     }
   }

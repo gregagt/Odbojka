@@ -594,3 +594,6 @@ a.gumb { display: block; text-align: center; text-decoration: none; }
 .mand-izdelek-vrstica { display: grid; grid-template-columns: 1fr 80px auto; gap: 8px; }
 .mand-uredi .uredi-gumbi .gumb { flex: 1; }
 .oznaka-mand { background: rgba(255, 159, 26, 0.2); padding: 1px 5px; }
+
+.mand-datumi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mand-datumi input[type="date"] { color-scheme: dark; min-height: 46px; }
