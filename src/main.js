@@ -260,10 +260,10 @@ function render() {
     </header>
     <nav class="zavihki">
       <button class="${s.pogled === 'termin' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="termin">Termin</button>
-      <button class="${s.pogled === 'mandarine' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="mandarine">🍊 Mandarine</button>
       ${jeAdmin ? `
         <button class="${s.pogled === 'igralci' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="igralci">Igralci</button>
         <button class="${s.pogled === 'obvestila' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="obvestila">Obvestila</button>` : ''}
+      <button class="${s.pogled === 'mandarine' ? 'aktiven' : ''}" data-akcija="pogled" data-pogled="mandarine">🍊 Mandarine</button>
     </nav>
     <main>
       ${s.pogled === 'mandarine' ? htmlMandarine()
